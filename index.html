@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registre de preuves</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body { font-family: 'Inter', sans-serif; margin: 0; background: linear-gradient(135deg, #eef2f7, #dfe9f3); }
+.header { background:#0f172a; color:white; padding:20px; text-align:center; font-size:1.5rem; }
+.container { max-width:900px; margin:30px auto; padding:0 15px; }
+.card { background:white; border-radius:16px; padding:20px; margin-bottom:20px; box-shadow:0 10px 25px rgba(0,0,0,0.08); }
+.upload-area { border:2px dashed #94a3b8; padding:25px; border-radius:12px; text-align:center; }
+textarea,input[type="text"] { width:100%; margin-top:10px; padding:10px; border-radius:8px; border:1px solid #cbd5f5; }
+button { margin-top:10px; padding:10px; border:none; border-radius:10px; background:#2563eb; color:white; cursor:pointer; }
+img,video { width:100%; margin-top:10px; border-radius:10px; }
+</style>
+</head>
+<body>
+
+<div class="header">📁 Registre de preuves (Cloud)</div>
+
+<div class="container">
+
+<div class="card upload-area">
+<input type="file" id="fileInput" accept="image/*,video/*"><br>
+<input type="text" id="title" placeholder="Titre">
+<textarea id="desc" placeholder="Description"></textarea>
+
+<div>
+<strong>Concernés :</strong><br>
+<label><input type="checkbox" name="persons" value="Warren"> Warren</label>
+<label><input type="checkbox" name="persons" value="Kriss"> Kriss</label>
+<label><input type="checkbox" name="persons" value="Joshua"> Joshua</label>
+</div>
+
+<div>
+<strong>Signale :</strong><br>
+<label><input type="radio" name="reporter" value="Warren"> Warren</label>
+<label><input type="radio" name="reporter" value="Kriss"> Kriss</label>
+<label><input type="radio" name="reporter" value="Joshua"> Joshua</label>
+</div>
+
+<button onclick="addEntry()">Ajouter</button>
+</div>
+
+<div id="entries"></div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, addDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBqPYn0CtfAg8LXTRByfgOlSsaTY8ZZ8Rc",
+  authDomain: "registre-internat.firebaseapp.com",
+  projectId: "registre-internat",
+  storageBucket: "registre-internat.firebasestorage.app",
+  messagingSenderId: "1035747286646",
+  appId: "1:1035747286646:web:240f31b23317824f174957"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+window.addEntry = async function() {
+  const file = document.getElementById('fileInput').files[0];
+  const title = document.getElementById('title').value;
+  const desc = document.getElementById('desc').value;
+
+  const persons = Array.from(document.querySelectorAll('input[name="persons"]:checked')).map(e=>e.value);
+  const reporter = document.querySelector('input[name="reporter"]:checked')?.value || "";
+
+  if(!file) return alert("Ajoute un fichier");
+
+  const storageRef = ref(storage, 'preuves/' + Date.now() + '_' + file.name);
+  await uploadBytes(storageRef, file);
+  const url = await getDownloadURL(storageRef);
+
+  await addDoc(collection(db, "preuves"), {
+    title,
+    desc,
+    persons,
+    reporter,
+    fileUrl: url,
+    type: file.type,
+    date: new Date().toISOString()
+  });
+
+  alert("Envoyé dans le cloud ✅");
+}
+</script>
+
+</body>
+</html>
